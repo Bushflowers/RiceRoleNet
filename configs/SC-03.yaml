@@ -1,0 +1,293 @@
+shared:
+  modalities:
+    image: true
+    satellite: true
+    station: false
+  station_images:
+    temporal_prior:
+      enabled: true
+    augment:
+      hour_aware_color:
+        enabled: true
+  model:
+    dropout: 0.2
+    multimodal_rep_completion:
+      enabled: false
+      image_to_sat:
+        enabled: false
+      station_to_sat:
+        enabled: false
+        use_pooled_conditioning: true
+        use_token_refinement: true
+      station_to_image:
+        enabled: false
+    visual_refinement_mode: raw
+    fusion_strategy: role_aware
+  training:
+    epochs: 40
+    batch_size: 8
+    lr: 0.0001
+    freeze_backbone_epochs: 2
+    station_freeze_backbone_epochs: 5
+    station_backbone_lr_mult: 0.1
+    station_prior_regularization:
+      enabled: false
+    context_aux_enabled: false
+    context_aux_loss_weight: 0.0
+    base_aux:
+      enabled: false
+      weight: 0.0
+    station_quality_aux:
+      weight: 0.0
+    station_quality_reg:
+      weight: 0.0
+    residual_reg:
+      enabled: true
+    image_backbone_lr_ramp_epochs: 3
+    station_backbone_lr_ramp_epochs: 0
+    early_stop_patience: 10
+    plateau_patience: 5
+    bucket_sampler:
+      enabled: true
+    target_resample:
+      enabled: true
+    extreme_sample_weighting:
+      enabled: true
+      low_weight: 1.05
+      high_weight: 1.45
+    tail_local_scale_aux:
+      enabled: true
+    station_trend_aux:
+      enabled: false
+      weight: 0.0
+    station_memory_usage_reg:
+      enabled: false
+      weight: 0.0
+    classification:
+      focal_gamma: 1.5
+    branch_optimizer:
+      enabled: true
+      satellite_lr_multiplier: 0.05
+      image_lr_multiplier: 0.2
+      station_lr_multiplier: 0.1
+      fusion_head_lr_multiplier: 1.0
+  pretrained_init:
+    satellite:
+      enabled: true
+      source: registry
+      family: repopt_satellite
+      load_head: true
+      strict: false
+      allow_obsolete: false
+    image:
+      enabled: true
+      source: registry
+      family: repopt_image
+      load_head: false
+      strict: false
+      allow_obsolete: false
+    station:
+      enabled: false
+      source: registry
+      family: repopt_station
+      load_head: false
+      strict: false
+      allow_obsolete: false
+  freeze_schedule:
+    satellite:
+      enabled: true
+      freeze_epochs: 5
+      lr_multiplier_after_unfreeze: 1.0
+    image:
+      enabled: true
+      freeze_epochs: 5
+      lr_multiplier_after_unfreeze: 1.0
+    station:
+      enabled: false
+      freeze_epochs: 5
+      lr_multiplier_after_unfreeze: 1.0
+traits:
+  agb_leaf:
+    task_name: SC-03_agb_leaf
+    task_type: regression
+    label_col: y_agb_leaf
+    num_classes: 1
+    target_transform: log1p
+    training:
+      num_workers: 6
+      dataloader:
+        pin_memory: true
+        persistent_workers: true
+        prefetch_factor: 4
+      weight_decay: 0.005
+      target_resample:
+        num_bins: 5
+        top_bin_count: 2
+        tail_boost: 1.6
+        tail_power: 1.5
+        max_weight: 3.0
+      classification:
+        class_weighting: inv_freq
+      val_score_key: sample_r2
+    baseline_task_name: agb_leaf
+    pretrained_init:
+      satellite:
+        task_name: agb_leaf
+      image:
+        task_name: agb_leaf
+      station:
+        task_name: agb_leaf
+  agb_panicle_hurdle:
+    task_name: SC-03_agb_panicle_hurdle
+    task_type: hurdle
+    label_col: y_agb_panicle
+    num_classes: 1
+    target_transform: log1p
+    training:
+      num_workers: 0
+      dataloader:
+        pin_memory: false
+        persistent_workers: false
+        prefetch_factor: null
+        eval_num_workers: 0
+        eval_pin_memory: false
+        eval_persistent_workers: false
+        eval_prefetch_factor: null
+      weight_decay: 0.003
+      target_resample:
+        num_bins: 5
+        top_bin_count: 1
+        tail_boost: 1.6
+        tail_power: 1.5
+        max_weight: 3.5
+      classification:
+        class_weighting: inv_freq
+      val_score_key: sample_expected_r2
+    baseline_task_name: agb_panicle_hurdle
+    pretrained_init:
+      satellite:
+        task_name: agb_panicle_hurdle
+      image:
+        task_name: agb_panicle_hurdle
+      station:
+        task_name: agb_panicle_hurdle
+  agb_stem:
+    task_name: SC-03_agb_stem
+    task_type: regression
+    label_col: y_agb_stem
+    num_classes: 1
+    target_transform: log1p
+    training:
+      num_workers: 6
+      dataloader:
+        pin_memory: true
+        persistent_workers: true
+        prefetch_factor: 4
+      weight_decay: 0.005
+      target_resample:
+        num_bins: 5
+        top_bin_count: 2
+        tail_boost: 1.6
+        tail_power: 1.5
+        max_weight: 3.0
+      classification:
+        class_weighting: inv_freq
+      val_score_key: sample_r2
+    baseline_task_name: agb_stem
+    pretrained_init:
+      satellite:
+        task_name: agb_stem
+      image:
+        task_name: agb_stem
+      station:
+        task_name: agb_stem
+  agb_total:
+    task_name: SC-03_agb_total
+    task_type: regression
+    label_col: y_agb_total
+    num_classes: 1
+    target_transform: log1p
+    training:
+      num_workers: 6
+      dataloader:
+        pin_memory: true
+        persistent_workers: true
+        prefetch_factor: 4
+      weight_decay: 0.005
+      target_resample:
+        num_bins: 5
+        top_bin_count: 2
+        tail_boost: 1.6
+        tail_power: 1.5
+        max_weight: 3.0
+      classification:
+        class_weighting: inv_freq
+      val_score_key: sample_r2
+    baseline_task_name: agb_total
+    pretrained_init:
+      satellite:
+        task_name: agb_total
+      image:
+        task_name: agb_total
+      station:
+        task_name: agb_total
+  bbch_main_cls:
+    task_name: SC-03_bbch_main_cls
+    task_type: classification
+    label_col: y_bbch
+    num_classes: 9
+    target_transform: identity
+    training:
+      num_workers: 6
+      dataloader:
+        pin_memory: true
+        persistent_workers: true
+        prefetch_factor: 4
+      weight_decay: 0.008
+      target_resample:
+        num_bins: 8
+        top_bin_count: 1
+        tail_boost: 2.0
+        tail_power: 1.8
+        max_weight: 4.0
+      classification:
+        class_weighting: effective_num
+      val_score_key: sample_macro_f1_present
+    baseline_task_name: bbch_main_cls
+    pretrained_init:
+      satellite:
+        task_name: bbch_main_cls
+      image:
+        task_name: bbch_main_cls
+      station:
+        task_name: bbch_main_cls
+  lnc:
+    task_name: SC-03_lnc
+    task_type: regression
+    label_col: y_lnc
+    num_classes: 1
+    target_transform: identity
+    training:
+      num_workers: 6
+      dataloader:
+        pin_memory: true
+        persistent_workers: true
+        prefetch_factor: 4
+      weight_decay: 0.005
+      target_resample:
+        num_bins: 5
+        top_bin_count: 2
+        tail_boost: 1.6
+        tail_power: 1.5
+        max_weight: 3.0
+      classification:
+        class_weighting: inv_freq
+      val_score_key: sample_r2
+    baseline_task_name: lnc
+    pretrained_init:
+      satellite:
+        task_name: lnc
+      image:
+        task_name: lnc
+      station:
+        task_name: lnc

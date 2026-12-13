@@ -1,0 +1,435 @@
+seed: 42
+csv_path: data/train.csv
+rep_weighting: inv_nrep
+group_unit: plot_date
+split:
+  seed: 42
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+  strategy: balanced
+  balanced:
+    filename: split.json
+    suffix: field
+    date_bin: month
+    min_stratum_count: 4
+    station_quality_col: st_quality_tier
+    station_quality_tiers: null
+    dedup_plot_obs_date:
+      enabled: false
+      keep: min_sample_id
+      plot_col: plot_key
+      obs_date_col: obs_date
+      sample_id_col: sample_id
+preprocess:
+  winsorize: true
+  winsorize_p1: 1.0
+  winsorize_p99: 99.0
+data_checks:
+  require_unique_plot_date: true
+legacy_allow_group_aux: false
+eval:
+  strict_manifest: true
+  primary_view: sample
+  allow_group_final: false
+  save_sample_predictions: true
+  save_group_predictions: false
+  dump_dispersion_metrics: true
+satellite:
+  input_unit: sample
+  tabular:
+    numeric_cols:
+    - opt_best_ndvi
+    - opt_best_evi
+    - opt_best_ndmi
+    - opt_best_ndre
+    - s1_cross_pol_frac
+    - s1_rvi
+    - s1_vh_db
+    - s1_vv_db
+    - s1_missing
+    - s2_real_cire
+    - sin_doy
+    - cos_doy
+    - s2_real_valid_ratio
+    - s2_real_b8
+    - s2_real_b11
+    categorical_cols:
+    - site_code
+    - opt_last_source
+    - opt_impute_method
+    - s1_method
+    - ls_impute_method
+    - s2_real_impute_method
+station:
+  input_unit: sample
+station_images:
+  root: station_images
+  window_days: 30
+  max_days: 15
+  frames_per_day: 2
+  aggregate_per_day: true
+  img_size: 224
+  hflip: false
+  temporal_prior:
+    numeric_cols:
+    - sin_doy
+    - cos_doy
+    - st_delta_days
+    st_delta_col: st_delta_days
+    st_delta_cap_days: 30
+    st_delta_add_missing_flag: true
+    st_delta_norm_eps: 1.0e-06
+    site_code_col: site_code
+    site_code_hash_buckets: 256
+    hidden_dim: 64
+    dropout: 0.1
+    alpha_init: 0.01
+    sample_dropout: 0.6
+    alpha_min: 0.0
+    alpha_frame_max: 0.01
+    alpha_day_max: 0.01
+    alpha_day_to_frame_max_ratio: 1.0
+    coverage_adaptive: true
+    coverage_min_scale: 0.1
+    coverage_power: 1.2
+  hour_filter:
+    enabled: true
+    mode: global
+    start_hour: 10
+    end_hour: 14
+    per_station_csv: null
+  augment:
+    enabled: true
+    random_resized_crop:
+      scale:
+      - 0.85
+      - 1.0
+      ratio:
+      - 0.9
+      - 1.1
+    random_affine:
+      enabled: true
+      degrees: 2.5
+      translate:
+      - 0.028
+      - 0.028
+      scale:
+      - 0.944
+      - 1.056
+      shear:
+      - -2.0
+      - 2.5
+    color_jitter:
+      brightness: 0.05
+      contrast: 0.056
+      saturation: 0.22
+      hue: 0.032
+    hour_aware_color:
+      hour_bins:
+      - 10
+      - 12
+      - 14
+      - 15
+      jitter_scale:
+      - 1.1
+      - 1.0
+      - 1.0
+      min_scale: 0.7
+      max_scale: 1.6
+    gamma:
+    - 0.92
+    - 1.08
+    gamma_p: 0.3
+    autocontrast_p: 0.05
+    equalize_p: 0.05
+    sharpness_p: 0.05
+    sharpness_factor: 1.5
+    grayscale_p: 0.05
+model:
+  d_model: 128
+  img_d_model: 256
+  station_quality_gate:
+    enabled: true
+    trainable: false
+  image:
+    backbone: resnet18
+    pretrained: true
+    pretrained_required: true
+    freeze_backbone: true
+    weights_url: null
+    download_retries: 2
+    allow_insecure_download: false
+    path_cols:
+    - img_path_0
+    - img_path_25
+    - img_path_50
+    - img_path_75
+    missing_cols:
+    - img_path_0_missing
+    - img_path_25_missing
+    - img_path_50_missing
+    - img_path_75_missing
+    img_size: 224
+    hflip: false
+    view_encoding: angle
+    view_angles_source: path_cols
+    view_angles_deg:
+    - 0
+    - 25
+    - 50
+    - 75
+    view_embed_init_std: 0.02
+    view_pooling: attn_ctx
+    view_attn_hidden_dim: 64
+    view_dropout_p: 0.08
+    use_cross_view: false
+    cross_view_layers: 2
+    cross_view_heads: 8
+  satellite_good:
+    tabresnet:
+      d_model: 160
+      n_blocks: 2
+      dropout: 0.45
+      residual_scale: 0.5
+      cat_embed_dim: 16
+  station:
+    backbone: resnet18
+    pretrained: true
+    pretrained_required: true
+    freeze_backbone: true
+    weights_url: null
+    download_retries: 2
+    allow_insecure_download: false
+    d_model: 128
+    temporal_encoder: gru
+    n_layers: 2
+    n_heads: 4
+  station_hier:
+    enabled: true
+    quality_enabled: true
+    quality_temporal_encoder: gru
+    quality_n_layers: 1
+    quality_n_heads: 2
+    gate_hidden: 128
+    gate_init_bias: -1.0
+  image_conditioning:
+    use_film: false
+    use_sat_context_in_detail_block: true
+  station_memory:
+    enabled: true
+    use_trend_tokens: true
+    use_quality_tokens: true
+    n_heads: 4
+    dropout: 0.0
+    max_tokens: 0
+  multimodal_rep_completion:
+    use_sat_context_for_view_pool: true
+    sat_context_detach_for_view_pool: true
+    residual_scale_context:
+      source: sat_refined_ctx
+    image_to_sat:
+      use_view_tokens: true
+      n_heads: 4
+      dropout: 0.0
+      gate_hidden: 128
+      detach_view_tokens: true
+    station_to_sat:
+      use_trend_tokens: true
+      use_quality_tokens: true
+      n_heads: 4
+      dropout: 0.0
+      gate_hidden: 128
+      detach_tokens: true
+    station_to_image:
+      read_stage: view_tokens
+  station_quality:
+    enabled: true
+    reg_weight: 0.001
+  station_quality_aux:
+    enabled: true
+    weight: 0.05
+    type: hybrid
+    hidden_dim: 128
+    dropout: 0.0
+    blend_static_gate: true
+    static_blend_alpha: 0.5
+  station_prediction_gate:
+    enabled: true
+    mode: dynamic
+    blend_alpha: 0.5
+    hidden_dim: 128
+    dropout: 0.0
+    supervise_observed_only: true
+  station_legacy_equivalent:
+    enabled: true
+    use_static_quality_gate: true
+    valid_gate_threshold: 0.5
+  residual:
+    enabled: true
+    reg_weight: 0.001
+    film_hidden: 256
+    film_dropout: 0.0
+    prenorm: true
+    dropout: 0.0
+    head: mlp
+    head_hidden: 256
+    head_dropout: 0.0
+    scale_mode: learned
+    scale_init: 2.0
+    scale_max: 8.0
+    scale_hidden: 128
+    scale_dropout: 0.0
+  residual_scale:
+    use_local_scale: true
+    local_scale_hidden: 128
+    local_scale_activation: sigmoid
+    local_scale_init: 1.0
+    local_scale_min: 0.5
+    local_scale_max: 1.5
+    global_scale_use_station_quality: true
+training:
+  backbone_lr_mult: 0.1
+  station_prior_alpha_lr_mult: 0.08
+  station_prior_warmup_epochs: 10
+  station_prior_regularization:
+    l2_weight: 0.03
+    day_over_frame_weight: 0.2
+    day_over_frame_margin: 0.0
+  station_legacy_warmstart:
+    enabled: false
+    checkpoint_path: null
+    strict: false
+    min_match_ratio: 0.0
+  unimodal_retention:
+    enabled: false
+    satellite_weight: 0.0
+    image_weight: 0.0
+  visual_refinement_aux_enabled: false
+  visual_refinement_aux_loss_weight: 0.0
+  station_quality_aux:
+    enabled: false
+    type: hybrid
+    start_epoch: 3
+    warmup_epochs: 6
+    init_weight: 0.0
+  station_quality_reg:
+    enabled: false
+    start_epoch: 3
+    warmup_epochs: 6
+    init_weight: 0.0
+  residual_reg:
+    weight: 0.0005
+    type: auto
+    start_epoch: 5
+    warmup_epochs: 8
+    init_weight: 0.0
+    tail_relax:
+      enabled: true
+      mode: match_extreme_weighting
+      low_factor: 0.8
+      mid_factor: 1.0
+      high_factor: 0.45
+  scheduler: plateau
+  plateau_factor: 0.5
+  min_lr: 1.0e-06
+  lr_warmup_epochs: 0
+  bucket_sampler:
+    num_buckets: 25
+    min_len_for_bucket: 5
+  target_resample:
+    task_types:
+    - regression
+    - hurdle
+    min_valid_samples: 24
+    weight_power: 1.0
+    tail_mode: top_only
+    normalize_weights: false
+    replacement: true
+    samples_per_epoch: null
+  extreme_sample_weighting:
+    apply_to:
+    - regression
+    - hurdle
+    mode: quantile_tail
+    lower_quantile: 0.1
+    upper_quantile: 0.8
+    mid_weight: 1.0
+    normalize: true
+    use_trainset_thresholds: true
+  tail_local_scale_aux:
+    weight: 0.03
+    target_min_scale_low: 0.35
+    target_min_scale_high: 0.6
+    apply_to:
+    - regression
+    - hurdle
+  station_trend_aux:
+    target_cols:
+    - sin_doy
+    - cos_doy
+    loss: smooth_l1
+    resolved_target_cols:
+    - sin_doy
+    - cos_doy
+    resolved_target_indices:
+    - 0
+    - 1
+  station_memory_usage_reg:
+    trend_floor: 0.1
+    quality_floor: 0.05
+    start_epoch: 4
+  perf:
+    log_interval_steps: 50
+    warmup_steps: 5
+  train_metrics_every_epochs: 1
+  save_last_every_epochs: 5
+  grad_clip_norm: 0.3
+  ema:
+    enabled: true
+    decay: 0.998
+    update_after_step: 600
+    use_for_eval: true
+  regression:
+    loss_mode: smooth_l1
+    mixed:
+      log_smooth_l1_weight: 1.0
+      lin_huber_weight: 0.2
+      rel_l1_weight: 0.1
+      lin_huber_delta: 1200.0
+      rel_eps: 100.0
+  dynamic_loss:
+    enabled: true
+    alpha: 0.9
+    min_factor: 0.7
+    max_factor: 4.0
+    loss_norm: median
+    eps: 1.0e-06
+    apply_to:
+    - regression
+    - hurdle
+    - classification
+  loss_gap_warn:
+    mode: auto
+    abs_threshold: 0.1
+    relative_threshold: 0.3
+  classification:
+    effective_num_beta: 0.999
+    label_smoothing: 0.05
+    ordinal_distance_lambda: 0.1
+    far_k: 2
+logging:
+  log_interval: 50
+  window_size: 50
+  save_csv: true
+  save_jsonl: false
+  save_predictions_every_n_epoch: 0
+  print_structure_diagnostics: true
+legacy:
+  forward_enabled: false
+  model:
+    enable_station_ctx_scale: true
+    fusion:
+      d_model: 128
+      n_heads: 2
+      n_station_latents: 1

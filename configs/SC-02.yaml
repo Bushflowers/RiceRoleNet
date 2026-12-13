@@ -1,0 +1,182 @@
+shared:
+  modalities:
+    image: true
+    satellite: false
+    station: false
+  station_images:
+    temporal_prior:
+      enabled: true
+    augment:
+      hour_aware_color:
+        enabled: true
+  model:
+    dropout: 0.2
+    multimodal_rep_completion:
+      enabled: false
+      image_to_sat:
+        enabled: true
+      station_to_sat:
+        enabled: true
+        use_pooled_conditioning: true
+        use_token_refinement: true
+      station_to_image:
+        enabled: true
+  training:
+    epochs: 30
+    batch_size: 24
+    num_workers: 0
+    dataloader:
+      pin_memory: true
+      persistent_workers: false
+      prefetch_factor: null
+      eval_num_workers: 0
+      eval_pin_memory: false
+      eval_persistent_workers: false
+      eval_prefetch_factor: null
+    lr: 5.0575e-05
+    weight_decay: 0.01171875
+    freeze_backbone_epochs: 2
+    station_freeze_backbone_epochs: 0
+    station_backbone_lr_mult: 0.1
+    station_prior_regularization:
+      enabled: true
+    context_aux_enabled: false
+    context_aux_loss_weight: 0.0
+    base_aux:
+      enabled: false
+      weight: 0.0
+    station_quality_aux:
+      weight: 0.05
+    station_quality_reg:
+      weight: 0.001
+    residual_reg:
+      enabled: false
+    image_backbone_lr_ramp_epochs: 0
+    station_backbone_lr_ramp_epochs: 0
+    early_stop_patience: 6
+    plateau_patience: 4
+    bucket_sampler:
+      enabled: false
+    extreme_sample_weighting:
+      enabled: true
+      low_weight: 1.0
+      high_weight: 1.3
+    tail_local_scale_aux:
+      enabled: false
+    station_trend_aux:
+      enabled: false
+      weight: 0.05
+    station_memory_usage_reg:
+      enabled: false
+      weight: 0.01
+    classification:
+      focal_gamma: 1.5
+traits:
+  agb_leaf:
+    task_name: SC-02_agb_leaf
+    task_type: regression
+    label_col: y_agb_leaf
+    num_classes: 1
+    target_transform: log1p
+    training:
+      target_resample:
+        enabled: true
+        num_bins: 5
+        top_bin_count: 1
+        tail_boost: 2.0
+        tail_power: 1.5
+        max_weight: 3.0
+      classification:
+        class_weighting: inv_freq
+      val_score_key: ''
+    baseline_task_name: agb_leaf
+  agb_panicle_hurdle:
+    task_name: SC-02_agb_panicle_hurdle
+    task_type: hurdle
+    label_col: y_agb_panicle
+    num_classes: 1
+    target_transform: identity
+    training:
+      target_resample:
+        enabled: true
+        num_bins: 5
+        top_bin_count: 1
+        tail_boost: 1.6
+        tail_power: 1.5
+        max_weight: 3.5
+      classification:
+        class_weighting: inv_freq
+      val_score_key: ''
+    baseline_task_name: agb_panicle_hurdle
+  agb_stem:
+    task_name: SC-02_agb_stem
+    task_type: regression
+    label_col: y_agb_stem
+    num_classes: 1
+    target_transform: log1p
+    training:
+      target_resample:
+        enabled: true
+        num_bins: 5
+        top_bin_count: 2
+        tail_boost: 2.2
+        tail_power: 1.5
+        max_weight: 5.0
+      classification:
+        class_weighting: inv_freq
+      val_score_key: ''
+    baseline_task_name: agb_stem
+  agb_total:
+    task_name: SC-02_agb_total
+    task_type: regression
+    label_col: y_agb_total
+    num_classes: 1
+    target_transform: log1p
+    training:
+      target_resample:
+        enabled: true
+        num_bins: 5
+        top_bin_count: 2
+        tail_boost: 2.0
+        tail_power: 1.5
+        max_weight: 5.0
+      classification:
+        class_weighting: inv_freq
+      val_score_key: ''
+    baseline_task_name: agb_total
+  bbch_main_cls:
+    task_name: SC-02_bbch_main_cls
+    task_type: classification
+    label_col: y_bbch
+    num_classes: 9
+    target_transform: identity
+    training:
+      target_resample:
+        enabled: false
+        num_bins: 8
+        top_bin_count: 1
+        tail_boost: 2.0
+        tail_power: 1.8
+        max_weight: 4.0
+      classification:
+        class_weighting: effective_num
+      val_score_key: sample_macro_f1_present
+    baseline_task_name: bbch_main_cls
+  lnc:
+    task_name: SC-02_lnc
+    task_type: regression
+    label_col: y_lnc
+    num_classes: 1
+    target_transform: identity
+    training:
+      target_resample:
+        enabled: true
+        num_bins: 5
+        top_bin_count: 1
+        tail_boost: 0.8
+        tail_power: 1.5
+        max_weight: 3.5
+      classification:
+        class_weighting: inv_freq
+      val_score_key: ''
+    baseline_task_name: lnc

@@ -1,0 +1,12 @@
+# Use a PyTorch wheel suitable for your CPU or CUDA installation.
+torch==2.9.0
+torchvision==0.24.0
+numpy==2.3.5
+pandas==3.0.2
+Pillow==12.2.0
+scikit-learn==1.8.0
+PyYAML==6.0.3
+rich==15.0.0
+matplotlib==3.10.9
+scipy==1.17.1
+seaborn==0.13.2
